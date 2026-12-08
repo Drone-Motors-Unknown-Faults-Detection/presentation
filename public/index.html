@@ -31,6 +31,18 @@
   #script { font-size: var(--size); line-height: 1.75; max-width: 1400px; margin: 0 auto; letter-spacing: 0.02em; }
   #script p { margin: 0 0 0.6em; }
   .press { display: inline-block; font-size: 0.55em; line-height: 1; vertical-align: 0.25em; padding: 0.25em 0.5em; margin: 0 0.25em; border-radius: 6px; background: var(--accent); color: #11151c; font-weight: 700; }
+  .kw { max-width: 1400px; margin: 0 auto 28px; padding: 16px 20px; border-left: 6px solid var(--accent); background: var(--panel); border-radius: 8px; font-size: calc(var(--size) * 0.8); line-height: 1.5; font-weight: 700; }
+  .kw span { display: inline-block; margin-right: 0.2em; }
+  .kw .sep { color: var(--muted); font-weight: 400; margin: 0 0.35em; }
+  body.kw-only #script { display: none; }
+  body.kw-only .kw { font-size: calc(var(--size) * 1.1); }
+  .pq { max-width: 1400px; margin: 32px auto 0; }
+  .pq h4 { margin: 0 0 8px; font-size: 18px; color: var(--accent); }
+  .pq details { border-top: 1px solid var(--line); padding: 10px 0; }
+  .pq summary { cursor: pointer; font-size: 22px; font-weight: 700; }
+  .pq .a { font-size: 20px; color: #cfd5de; margin-top: 8px; line-height: 1.6; }
+  .pq .r { font: 600 15px Consolas, monospace; color: var(--accent); margin-left: 8px; }
+  body.qa-mode .kw, body.qa-mode .pq { display: none; }
   .next { max-width: 1400px; margin: 40px auto 0; padding-top: 16px; border-top: 1px dashed var(--line); color: var(--muted); font-size: 18px; }
 
   #qa { display: none; max-width: 1400px; margin: 0 auto; }
@@ -63,18 +75,21 @@
     <button class="tool" id="resetBtn" title="計時歸零">歸零</button></div>
   <button class="tool" id="smaller" title="字變小（-）">A−</button>
   <button class="tool" id="bigger" title="字變大（+）">A+</button>
+  <button class="tool" id="kwBtn" title="只看重點（K）">重點</button>
   <button class="tool" id="qaBtn" title="預測提問（Q）">提問</button>
 </header>
 
 <main id="main">
+  <div class="kw" id="kw"></div>
   <div id="script"></div>
+  <div class="pq" id="pq"></div>
   <div class="next" id="next"></div>
   <div id="qa"><input id="qaSearch" placeholder="輸入關鍵字，例如 AUROC、2.0、gate"><div id="qaList"></div></div>
 </main>
 
 <footer>
   <button class="nav fwd" id="fwd">下一頁 ▶</button>
-  <div><div class="progress"><div id="bar"></div></div><div class="hint">← → / PageUp PageDown / 空白鍵 切換　·　Q 提問　·　T 計時</div></div>
+  <div><div class="progress"><div id="bar"></div></div><div class="hint">← → / PageUp PageDown / 空白鍵 切換　·　K 重點　·　Q 提問　·　T 計時</div></div>
   <button class="nav back" id="prev">◀ 上一頁</button>
 </footer>
 
@@ -99,6 +114,8 @@
     $('target').textContent = p.time ? '目標 ' + p.time : '';
     $('script').innerHTML = esc(p.text).split('\n').map(line =>
       '<p>' + line.replace(/【按】/g, '<span class="press">按</span>').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>') + '</p>').join('');
+    $('kw').innerHTML = (p.keywords || '').split('｜').map(k => '<span>' + esc(k) + '</span>').join('<span class="sep">｜</span>');
+    $('pq').innerHTML = (p.questions && p.questions.length) ? '<h4>這頁可能被問</h4>' + p.questions.map(q => '<details><summary>' + esc(q.q) + '<span class="r">' + esc(q.ref) + '</span></summary><div class="a">' + esc(q.a) + '</div></details>').join('') : '';
     const nx = pages[idx + 1];
     $('next').textContent = nx ? '下一頁：' + nx.label + '｜' + nx.title : '最後一頁';
     $('prev').disabled = idx === 0;
@@ -144,14 +161,19 @@
   $('bigger').onclick = () => { size = Math.min(size + 4, 96); applySize(); };
   $('smaller').onclick = () => { size = Math.max(size - 4, 18); applySize(); };
   $('qaBtn').onclick = toggleQA;
+  const toggleKW = () => { document.body.classList.toggle('kw-only'); $('kwBtn').classList.toggle('on'); try { localStorage.setItem('tp-kw', document.body.classList.contains('kw-only') ? '1' : ''); } catch (e) {} };
+  $('kwBtn').onclick = toggleKW;
+  try { if (localStorage.getItem('tp-kw')) toggleKW(); } catch (e) {}
   $('qaSearch').oninput = (e) => renderQA(e.target.value);
 
   document.addEventListener('keydown', (e) => {
     if (e.target.tagName === 'INPUT') { if (e.key === 'Escape') toggleQA(); return; }
+    if (e.target.tagName === 'SUMMARY') e.target.blur();
     if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); go(1); }
     else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); go(-1); }
     else if (e.key === 'q' || e.key === 'Q') { e.preventDefault(); toggleQA(); }
     else if (e.key === 't' || e.key === 'T') toggleTimer();
+    else if (e.key === 'k' || e.key === 'K') toggleKW();
     else if (e.key === '+' || e.key === '=') $('bigger').click();
     else if (e.key === '-') $('smaller').click();
     else if (e.key === 'Home') { idx = 0; render(); }
