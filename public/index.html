@@ -113,7 +113,7 @@
     $('page').textContent = p.label;
     $('section').textContent = p.section;
     $('title').textContent = p.title;
-    $('target').textContent = p.time ? '目標 ' + p.time : '';
+    $('target').textContent = p.time === '跳過' ? '本頁跳過' : p.time ? '目標 ' + p.time : '';
     let inShort = false;
     $('script').innerHTML = esc(p.text).split('\n').map(line => {
       if (line.startsWith('—— 精簡版')) { inShort = true; return '<p class="short-hd">精簡版（時間不夠時改講）</p>'; }
